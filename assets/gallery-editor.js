@@ -1,21 +1,72 @@
-const galleryPanel=document.getElementById('galleryPhotos');
+const galleryPanel=$('galleryPhotos');
 let galleryBaseline=structuredClone(galleryPhotos);
+let removedBaseline=[...removedGalleryPhotos];
+let selectedPhoto;
+
 function renderGallery(){
- galleryPanel.replaceChildren(...galleryPhotos.map((item,index)=>{
+ const originals=originalGalleryPhotos.filter(item=>!removedGalleryPhotos.includes(item.photo));
+ const photos=[...originals,...galleryPhotos];
+ const grid=document.createElement('div');
+ grid.className='gallery-editor-grid';
+ photos.forEach((item,index)=>{
+  const tile=document.createElement('button');
+  tile.type='button';tile.className='gallery-thumbnail';
+  tile.setAttribute('aria-label',item.alt||'Gallery photo '+(index+1));
+  tile.setAttribute('aria-pressed',String(item===selectedPhoto));
+  const img=document.createElement('img');
+  img.src=item.photo;img.alt='';img.loading='lazy';
+  tile.append(img);
+  tile.onclick=()=>{
+   selectedPhoto=selectedPhoto===item?undefined:item;
+   renderGallery();
+   galleryPanel.querySelectorAll('.gallery-thumbnail')[index]?.focus();
+  };
+  grid.append(tile);
+ });
+ galleryPanel.replaceChildren(grid);
+ if(photos.includes(selectedPhoto)){
+  const item=selectedPhoto;
   const row=document.createElement('div');row.className='menu-editor';
-  const title=document.createElement('h3');title.textContent='Added Gallery photo '+(index+1);
-  const img=document.createElement('img');img.src=item.photo;img.alt=item.alt;
-  const label=document.createElement('label');label.htmlFor='gallery-alt-'+index;label.textContent='Photo description (for accessibility)';
-  const input=document.createElement('input');input.id=label.htmlFor;input.maxLength=200;input.value=item.alt;input.oninput=()=>{item.alt=input.value;img.alt=input.value;};
-  const actions=document.createElement('div');actions.className='actions';
-  const remove=document.createElement('button');remove.type='button';remove.className='secondary';remove.textContent='Remove this added photo';remove.onclick=()=>{galleryPhotos.splice(index,1);renderGallery();status.textContent='Photo removed from draft. Press Save to website to publish.';};actions.append(remove);
-  row.append(title,img,label,input,actions);return row;
- }));
- if(!galleryPhotos.length){const note=document.createElement('small');note.textContent='No extra Gallery photos added yet. Your existing Gallery photos are still on the website.';galleryPanel.append(note);}
- if(galleryPhotos.length||galleryBaseline.length){const undo=document.createElement('button');undo.type='button';undo.className='secondary';undo.textContent='Undo Gallery changes';undo.onclick=()=>{galleryPhotos=structuredClone(galleryBaseline);renderGallery();};galleryPanel.append(undo);}
+  const original=originals.includes(item);
+  if(!original){
+   const label=document.createElement('label');
+   label.htmlFor='gallery-photo-alt';label.textContent='Photo description (for accessibility)';
+   const input=document.createElement('input');
+   input.id=label.htmlFor;input.maxLength=200;input.value=item.alt;
+   input.oninput=()=>{
+    item.alt=input.value;
+    grid.querySelector('[aria-pressed="true"]').setAttribute('aria-label',item.alt||'Gallery photo '+(photos.indexOf(item)+1));
+   };
+   row.append(label,input);
+  }
+  const remove=document.createElement('button');
+  remove.type='button';remove.className='secondary';remove.textContent='Remove this photo';
+  remove.onclick=()=>{
+   if(original)removedGalleryPhotos.push(item.photo);
+   else galleryPhotos.splice(galleryPhotos.indexOf(item),1);
+   const index=photos.indexOf(item);
+   selectedPhoto=undefined;renderGallery();
+   (galleryPanel.querySelectorAll('.gallery-thumbnail')[Math.min(index,photos.length-2)]||$('galleryUpload')).focus();
+   status.textContent='Photo removed from draft. Press Save to website to publish.';
+  };
+  row.append(remove);
+  galleryPanel.append(row);
+ }
+ if(!photos.length){
+  const note=document.createElement('small');note.textContent='No other Gallery photos.';galleryPanel.append(note);
+ }
+ if(galleryPhotos.length||galleryBaseline.length||removedGalleryPhotos.length||removedBaseline.length){
+  const undo=document.createElement('button');
+  undo.type='button';undo.className='secondary';undo.textContent='Undo Gallery changes';
+  undo.onclick=()=>{
+   galleryPhotos=structuredClone(galleryBaseline);
+   removedGalleryPhotos=[...removedBaseline];selectedPhoto=undefined;renderGallery();
+  };
+  galleryPanel.append(undo);
+ }
 }
-window.addEventListener('galleryPhotosLoaded',()=>{galleryBaseline=structuredClone(galleryPhotos);renderGallery();});
-window.addEventListener('galleryPhotosSaved',()=>{galleryBaseline=structuredClone(galleryPhotos);renderGallery();});
+window.addEventListener('galleryPhotosLoaded',()=>{galleryBaseline=structuredClone(galleryPhotos);removedBaseline=[...removedGalleryPhotos];renderGallery();});
+window.addEventListener('galleryPhotosSaved',()=>{galleryBaseline=structuredClone(galleryPhotos);removedBaseline=[...removedGalleryPhotos];renderGallery();});
 document.getElementById('galleryTab').addEventListener('click',renderGallery);
 const galleryUpload=document.getElementById('galleryUpload'),galleryMessage=document.getElementById('galleryUploadStatus');
 galleryUpload.onchange=async()=>{
@@ -23,7 +74,7 @@ galleryUpload.onchange=async()=>{
  if(!loaded){galleryMessage.textContent='Website details are still loading. Please retry in a moment.';galleryUpload.value='';return;}
  if(galleryPhotos.length>=20){galleryMessage.textContent='You can add up to 20 Gallery photos. Remove an added photo to make room.';galleryUpload.value='';return;}
  uploading++;galleryUpload.disabled=true;galleryMessage.textContent='Resizing photo…';
- try{const photo=await resizePhoto(galleryUpload.files[0]);galleryPhotos.push({photo,alt:''});renderGallery();galleryMessage.textContent='Photo ready. Add a description and press Save to website to publish.';status.textContent='Gallery photo ready. Press Save to website to publish.';galleryPanel.querySelector('.menu-editor:last-of-type input')?.focus();}
+ try{const photo=await resizePhoto(galleryUpload.files[0]);selectedPhoto={photo,alt:''};galleryPhotos.push(selectedPhoto);renderGallery();galleryMessage.textContent='Photo ready. Add a description and press Save to website to publish.';status.textContent='Gallery photo ready. Press Save to website to publish.';$('gallery-photo-alt')?.focus();}
  catch(error){galleryMessage.textContent=error.message;}
  finally{uploading--;galleryUpload.disabled=false;galleryUpload.value='';}
 };
@@ -37,7 +88,10 @@ let specialsBaseline=structuredClone(gallerySpecials);
 function renderGallerySpecials(openItem){
  specialsPanel.replaceChildren(...gallerySpecials.map((item,index)=>{
   const row=document.createElement('details');row.className='menu-editor';row.open=item===openItem;
-  const heading=document.createElement('summary');heading.textContent=item.name||'New special';
+  const heading=document.createElement('summary');
+  const thumbnail=document.createElement('img');thumbnail.src=item.photo;thumbnail.alt='';thumbnail.loading='lazy';
+  const title=document.createElement('span');title.textContent=item.name||'New special';
+  heading.append(thumbnail,title);
   const img=document.createElement('img');img.src=item.photo;img.alt='';
   row.append(heading,img);
   for(const [field,labelText,tag,maxLength] of [
@@ -47,7 +101,7 @@ function renderGallerySpecials(openItem){
    const label=document.createElement('label');label.textContent=labelText;
    const control=document.createElement(tag);control.id='gallery-special-'+field+'-'+index;
    label.htmlFor=control.id;control.maxLength=maxLength;control.value=item[field];
-   control.oninput=()=>{item[field]=control.value;if(field==='name')heading.textContent=item.name||'New special';};
+   control.oninput=()=>{item[field]=control.value;if(field==='name')title.textContent=item.name||'New special';};
    row.append(label,control);
   }
   const actions=document.createElement('div');actions.className='actions';

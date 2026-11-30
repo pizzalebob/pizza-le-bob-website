@@ -1,3 +1,4 @@
+import {originalGalleryPhotos} from '../lib/gallery-photos.js';
 import {gallerySpecialId} from '../lib/gallery-likes.js';
 import {partyPage} from '../lib/party-page.js';
 import {ORIGIN, SEARCH_PAGES, pageForPath, publicLink, structuredData} from '../lib/search-pages.js';
@@ -45,8 +46,8 @@ export async function onRequest(context) {
   }
   const response = await context.next(new URL('/', url).href);
   if (!response.headers.get('content-type')?.includes('text/html')) return response;
-  let reviews=[],pagePhotos={},galleryPhotos=[],gallerySpecials=[];
-  try { const content=await context.env.CONTENT.get("public-content",{type:"json"}); if(Array.isArray(content?.reviews)) reviews=content.reviews; if(content?.pagePhotos) pagePhotos=content.pagePhotos; if(Array.isArray(content?.galleryPhotos)) galleryPhotos=content.galleryPhotos; if(Array.isArray(content?.gallerySpecials)) gallerySpecials=content.gallerySpecials; } catch { /* Keep the existing reviews available if storage is unavailable. */ }
+  let reviews=[],pagePhotos={},galleryPhotos=[],gallerySpecials=[],removedGalleryPhotos=[];
+  try { const content=await context.env.CONTENT.get("public-content",{type:"json"}); if(Array.isArray(content?.reviews)) reviews=content.reviews; if(content?.pagePhotos) pagePhotos=content.pagePhotos; if(Array.isArray(content?.galleryPhotos)) galleryPhotos=content.galleryPhotos; if(Array.isArray(content?.gallerySpecials)) gallerySpecials=content.gallerySpecials; if(Array.isArray(content?.removedGalleryPhotos)) removedGalleryPhotos=content.removedGalleryPhotos; } catch { /* Keep the existing reviews available if storage is unavailable. */ }
   const rewriter = new HTMLRewriter()
     .on('header.top', {element(element){if(page.section==='parties')element.after(partyPage(pagePhotos),{html:true});}})
     .on('#book .book-info-item:nth-child(2) h3', {element(element){element.setInnerContent('<a href="/party-pizza-catering-leeds" style="color:inherit;text-decoration:underline;text-underline-offset:4px">Corporate &amp; Private Parties</a>',{html:true});}})
@@ -113,7 +114,8 @@ export async function onRequest(context) {
     rewriter.on('#gallerySpecials',{element(element){element.setInnerContent(cards.join(''),{html:true});}});
   }
   rewriter.on('#galleryOtherPhotos',{element(element){
-    if(galleryPhotos.length)element.append(galleryPhotos.map(item=>'<div class="gallery-item" data-added-gallery><img src="'+escapeHtml(item.photo)+'" alt="'+escapeHtml(item.alt||'')+'" loading="lazy"></div>').join(''),{html:true});
+    const visiblePhotos=[...originalGalleryPhotos.filter(item=>!removedGalleryPhotos.includes(item.photo)),...galleryPhotos];
+    element.setInnerContent(visiblePhotos.map(item=>'<div class="gallery-item"><img src="'+escapeHtml(item.photo)+'" alt="'+escapeHtml(item.alt||'')+'" loading="lazy"></div>').join(''),{html:true});
   }});
   const updated=rewriter.transform(response);
   updated.headers.delete("content-length");

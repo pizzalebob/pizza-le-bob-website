@@ -1,3 +1,4 @@
+import {originalGalleryPhotos} from '../../../lib/gallery-photos.js';
 import {PHOTO_SLOTS} from '../../../assets/page-photo-config.js';
 const key='public-content';
 export async function onRequestPut({request,env}){
@@ -68,7 +69,14 @@ export async function onRequestPut({request,env}){
       gallerySpecials.push({photo:item.photo,name:item.name.trim(),description:item.description.trim()});
     }
   }
-  await env.CONTENT.put(key,JSON.stringify({mode:'manual',events,special,...(gallerySpecials!==undefined?{gallerySpecials}:{}),...(galleryPhotos!==undefined?{galleryPhotos}:{}),...(pagePhotos!==undefined?{pagePhotos}:{}),...(menu!==undefined?{menu}:{}),...(reviews!==undefined?{reviews}:{})}));
+  let removedGalleryPhotos=previous?.removedGalleryPhotos;
+  if(data.removedGalleryPhotos!==undefined){
+    const removed=data.removedGalleryPhotos;
+    if(!Array.isArray(removed)||removed.length>originalGalleryPhotos.length||
+       removed.some(photo=>!originalGalleryPhotos.some(item=>item.photo===photo)))return new Response('Invalid original Gallery photos',{status:400});
+    removedGalleryPhotos=[...new Set(removed)];
+  }
+  await env.CONTENT.put(key,JSON.stringify({mode:'manual',events,special,...(removedGalleryPhotos!==undefined?{removedGalleryPhotos}:{}),...(gallerySpecials!==undefined?{gallerySpecials}:{}),...(galleryPhotos!==undefined?{galleryPhotos}:{}),...(pagePhotos!==undefined?{pagePhotos}:{}),...(menu!==undefined?{menu}:{}),...(reviews!==undefined?{reviews}:{})}));
   return Response.json({ok:true});
 }
 
