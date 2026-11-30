@@ -300,7 +300,15 @@
 
   /* ---------- Gallery ---------- */
   #gallery{ background:var(--cream); }
+  #gallery{ font-family:"Lora",Georgia,serif; }
+  html body#bob-home #gallery :is(h2,h3,.gallery-special){
+    font-family:"Lora",Georgia,serif!important;
+    font-weight:500;
+    letter-spacing:-.02em;
+  }
   #gallery .gallery-heading{ margin:0 0 18px; }
+  #gallery .gallery-heading + .gallery-instruction{ margin:-8px 0 22px; color:var(--ink-soft); font-style:italic; }
+  #gallery .gallery-special span:last-child{ font-weight:500; }
   #gallery .gallery-other{ margin-top:48px; }
   .gallery-special{ display:block; width:100%; padding:0; border:0; color:var(--navy); background:transparent; font:inherit; text-align:left; cursor:zoom-in; }
   .gallery-special .gallery-item{ display:block; }
@@ -1048,6 +1056,7 @@ body#bob-home>header.top .brand-title>.brand-line{display:block!important;white-
   </div>
   <div class="wrap">
     <h3 class="gallery-heading">Specials</h3>
+    <p class="gallery-instruction">Click on a special to see its description.</p>
     <div class="gallery-grid" id="gallerySpecials"></div>
     <dialog id="gallerySpecialDialog" aria-labelledby="gallerySpecialTitle" aria-describedby="gallerySpecialDescription">
       <form method="dialog"><button autofocus>Close</button></form>
