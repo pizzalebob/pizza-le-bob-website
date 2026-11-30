@@ -306,6 +306,10 @@
   .gallery-special .gallery-item{ display:block; }
   .gallery-special span:last-child{ display:block; padding:10px 0; font-weight:700; }
   .gallery-special:focus-visible{ outline:3px solid var(--navy); outline-offset:4px; }
+  .gallery-like{ display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:0 12px; border:1px solid #a02448; border-radius:22px; color:#8e1e3e; background:white; font:inherit; cursor:pointer; }
+  .gallery-like:disabled{ cursor:default; }
+  .gallery-like[aria-pressed="true"]{ background:#fce6eb; }
+  .gallery-heart{ font-size:1.55rem; line-height:1; }
   #gallerySpecialDialog{ width:min(92vw,680px); max-height:90vh; padding:0; border:0; border-radius:12px; background:var(--cream); color:var(--navy); }
   #gallerySpecialDialog::backdrop{ background:rgba(0,0,0,.78); }
   #gallerySpecialDialog img{ display:block; width:100%; max-height:58vh; object-fit:contain; background:#151515; }
@@ -1053,7 +1057,7 @@ body#bob-home>header.top .brand-title>.brand-line{display:block!important;white-
         <p id="gallerySpecialDescription"></p>
       </div>
     </dialog>
-    <script src="/assets/gallery-specials.js" defer></script>
+    <script src="/assets/gallery-specials.js?v=2" defer></script>
     <h3 class="gallery-heading gallery-other">Other photos</h3>
   </div>
   <div class="gallery-grid wrap" id="galleryOtherPhotos">

@@ -1,3 +1,4 @@
+import {gallerySpecialId} from '../lib/gallery-likes.js';
 import {partyPage} from '../lib/party-page.js';
 import {ORIGIN, SEARCH_PAGES, pageForPath, publicLink, structuredData} from '../lib/search-pages.js';
 import {PHOTO_SLOTS} from '../assets/page-photo-config.js';
@@ -102,9 +103,15 @@ export async function onRequest(context) {
     const item=pagePhotos['wedding-extra'];
     if(item?.photo)element.append('<div class="wedding-extra-photo" style="margin-top:20px"><img src="'+escapeHtml(item.photo)+'" alt="'+escapeHtml(item.alt||'')+'" style="display:block;width:100%;height:auto;border-radius:12px"></div>',{html:true});
   }});
-  rewriter.on('#gallerySpecials',{element(element){
-    element.setInnerContent(gallerySpecials.map(item=>'<button type="button" class="gallery-special" data-description="'+escapeHtml(item.description)+'"><span class="gallery-item"><img src="'+escapeHtml(item.photo)+'" alt="" loading="lazy"></span><span>'+escapeHtml(item.name)+'</span></button>').join(''),{html:true});
-  }});
+  if(page.section==='gallery'){
+    const cards=await Promise.all(gallerySpecials.map(async item=>{
+      const id=await gallerySpecialId(item.photo);
+      const name=escapeHtml(item.name);
+      return '<article><button type="button" class="gallery-special" data-description="'+escapeHtml(item.description)+'"><span class="gallery-item"><img src="'+escapeHtml(item.photo)+'" alt="" loading="lazy"></span><span>'+name+'</span></button>'+
+        '<button type="button" class="gallery-like" data-special-id="'+id+'" aria-label="Like '+name+'" aria-pressed="false" disabled><span class="gallery-heart" aria-hidden="true">♡</span><span class="gallery-like-count" aria-live="polite">…</span></button></article>';
+    }));
+    rewriter.on('#gallerySpecials',{element(element){element.setInnerContent(cards.join(''),{html:true});}});
+  }
   rewriter.on('#galleryOtherPhotos',{element(element){
     if(galleryPhotos.length)element.append(galleryPhotos.map(item=>'<div class="gallery-item" data-added-gallery><img src="'+escapeHtml(item.photo)+'" alt="'+escapeHtml(item.alt||'')+'" loading="lazy"></div>').join(''),{html:true});
   }});
