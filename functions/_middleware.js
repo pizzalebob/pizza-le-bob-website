@@ -44,8 +44,8 @@ export async function onRequest(context) {
   }
   const response = await context.next(new URL('/', url).href);
   if (!response.headers.get('content-type')?.includes('text/html')) return response;
-  let reviews=[],pagePhotos={},galleryPhotos=[];
-  try { const content=await context.env.CONTENT.get("public-content",{type:"json"}); if(Array.isArray(content?.reviews)) reviews=content.reviews; if(content?.pagePhotos) pagePhotos=content.pagePhotos; if(Array.isArray(content?.galleryPhotos)) galleryPhotos=content.galleryPhotos; } catch { /* Keep the existing reviews available if storage is unavailable. */ }
+  let reviews=[],pagePhotos={},galleryPhotos=[],gallerySpecials=[];
+  try { const content=await context.env.CONTENT.get("public-content",{type:"json"}); if(Array.isArray(content?.reviews)) reviews=content.reviews; if(content?.pagePhotos) pagePhotos=content.pagePhotos; if(Array.isArray(content?.galleryPhotos)) galleryPhotos=content.galleryPhotos; if(Array.isArray(content?.gallerySpecials)) gallerySpecials=content.gallerySpecials; } catch { /* Keep the existing reviews available if storage is unavailable. */ }
   const rewriter = new HTMLRewriter()
     .on('header.top', {element(element){if(page.section==='parties')element.after(partyPage(pagePhotos),{html:true});}})
     .on('#book .book-info-item:nth-child(2) h3', {element(element){element.setInnerContent('<a href="/party-pizza-catering-leeds" style="color:inherit;text-decoration:underline;text-underline-offset:4px">Corporate &amp; Private Parties</a>',{html:true});}})
@@ -102,7 +102,10 @@ export async function onRequest(context) {
     const item=pagePhotos['wedding-extra'];
     if(item?.photo)element.append('<div class="wedding-extra-photo" style="margin-top:20px"><img src="'+escapeHtml(item.photo)+'" alt="'+escapeHtml(item.alt||'')+'" style="display:block;width:100%;height:auto;border-radius:12px"></div>',{html:true});
   }});
-  rewriter.on('#gallery .gallery-grid',{element(element){
+  rewriter.on('#gallerySpecials',{element(element){
+    element.setInnerContent(gallerySpecials.map(item=>'<button type="button" class="gallery-special" data-description="'+escapeHtml(item.description)+'"><span class="gallery-item"><img src="'+escapeHtml(item.photo)+'" alt="" loading="lazy"></span><span>'+escapeHtml(item.name)+'</span></button>').join(''),{html:true});
+  }});
+  rewriter.on('#galleryOtherPhotos',{element(element){
     if(galleryPhotos.length)element.append(galleryPhotos.map(item=>'<div class="gallery-item" data-added-gallery><img src="'+escapeHtml(item.photo)+'" alt="'+escapeHtml(item.alt||'')+'" loading="lazy"></div>').join(''),{html:true});
   }});
   const updated=rewriter.transform(response);

@@ -56,7 +56,19 @@ export async function onRequestPut({request,env}){
       galleryPhotos.push({photo:item.photo,alt:item.alt});
     }
   }
-  await env.CONTENT.put(key,JSON.stringify({mode:'manual',events,special,...(galleryPhotos!==undefined?{galleryPhotos}:{}),...(pagePhotos!==undefined?{pagePhotos}:{}),...(menu!==undefined?{menu}:{}),...(reviews!==undefined?{reviews}:{})}));
+  let gallerySpecials=previous?.gallerySpecials;
+  if(data.gallerySpecials!==undefined){
+    if(!Array.isArray(data.gallerySpecials)||data.gallerySpecials.length>20)return new Response('Maximum 20 Gallery specials',{status:400});
+    gallerySpecials=[];
+    for(const item of data.gallerySpecials){
+      if(!item||typeof item.name!=='string'||!item.name.trim()||item.name.length>100||
+         typeof item.description!=='string'||!item.description.trim()||item.description.length>500||
+         typeof item.photo!=='string'||item.photo.length>400000||
+         !/^data:image\/(jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(item.photo))return new Response('Invalid Gallery special',{status:400});
+      gallerySpecials.push({photo:item.photo,name:item.name.trim(),description:item.description.trim()});
+    }
+  }
+  await env.CONTENT.put(key,JSON.stringify({mode:'manual',events,special,...(gallerySpecials!==undefined?{gallerySpecials}:{}),...(galleryPhotos!==undefined?{galleryPhotos}:{}),...(pagePhotos!==undefined?{pagePhotos}:{}),...(menu!==undefined?{menu}:{}),...(reviews!==undefined?{reviews}:{})}));
   return Response.json({ok:true});
 }
 

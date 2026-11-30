@@ -28,3 +28,62 @@ galleryUpload.onchange=async()=>{
  finally{uploading--;galleryUpload.disabled=false;galleryUpload.value='';}
 };
 renderGallery();
+
+const specialsPanel=$('gallerySpecials');
+const specialUpload=$('gallerySpecialUpload');
+const specialMessage=$('gallerySpecialUploadStatus');
+let specialsBaseline=structuredClone(gallerySpecials);
+
+function renderGallerySpecials(){
+ specialsPanel.replaceChildren(...gallerySpecials.map((item,index)=>{
+  const row=document.createElement('div');row.className='menu-editor';
+  const heading=document.createElement('h4');heading.textContent=item.name||'New special';
+  const img=document.createElement('img');img.src=item.photo;img.alt='';
+  row.append(heading,img);
+  for(const [field,labelText,tag,maxLength] of [
+   ['name','Pizza name','input',100],
+   ['description','Description shown with the enlarged photo','textarea',500],
+  ]){
+   const label=document.createElement('label');label.textContent=labelText;
+   const control=document.createElement(tag);control.id='gallery-special-'+field+'-'+index;
+   label.htmlFor=control.id;control.maxLength=maxLength;control.value=item[field];
+   control.oninput=()=>{item[field]=control.value;if(field==='name')heading.textContent=item.name||'New special';};
+   row.append(label,control);
+  }
+  const actions=document.createElement('div');actions.className='actions';
+  const remove=document.createElement('button');remove.type='button';remove.className='secondary';
+  remove.textContent='Remove this special';
+  remove.onclick=()=>{
+   gallerySpecials.splice(index,1);renderGallerySpecials();
+   status.textContent='Special removed from draft. Press Save to website to publish.';
+  };
+  actions.append(remove);row.append(actions);return row;
+ }));
+ if(gallerySpecials.length||specialsBaseline.length){
+  const undo=document.createElement('button');undo.type='button';undo.className='secondary';
+  undo.textContent='Undo Specials changes';
+  undo.onclick=()=>{gallerySpecials=structuredClone(specialsBaseline);renderGallerySpecials();};
+  specialsPanel.append(undo);
+ }
+}
+for(const event of ['galleryPhotosLoaded','galleryPhotosSaved']){
+ window.addEventListener(event,()=>{specialsBaseline=structuredClone(gallerySpecials);renderGallerySpecials();});
+}
+$('galleryTab').addEventListener('click',renderGallerySpecials);
+specialUpload.onchange=async()=>{
+ const file=specialUpload.files[0];
+ specialUpload.value='';
+ if(!file)return;
+ if(!loaded){specialMessage.textContent='Website details are still loading. Please retry in a moment.';return;}
+ if(gallerySpecials.length>=20){specialMessage.textContent='The Specials section can hold up to 20 pizzas.';return;}
+ uploading++;specialUpload.disabled=true;specialMessage.textContent='Resizing photo…';
+ try{
+  const photo=await resizePhoto(file);
+  gallerySpecials.push({photo,name:'',description:''});
+  renderGallerySpecials();
+  specialMessage.textContent='Add the pizza name and description, then press Save to website.';
+  $('gallery-special-name-'+(gallerySpecials.length-1)).focus();
+ }catch(error){specialMessage.textContent=error.message;}
+ finally{uploading--;specialUpload.disabled=false;}
+};
+renderGallerySpecials();

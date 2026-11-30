@@ -300,6 +300,19 @@
 
   /* ---------- Gallery ---------- */
   #gallery{ background:var(--cream); }
+  #gallery .gallery-heading{ margin:0 0 18px; }
+  #gallery .gallery-other{ margin-top:48px; }
+  .gallery-special{ display:block; width:100%; padding:0; border:0; color:var(--navy); background:transparent; font:inherit; text-align:left; cursor:zoom-in; }
+  .gallery-special .gallery-item{ display:block; }
+  .gallery-special span:last-child{ display:block; padding:10px 0; font-weight:700; }
+  .gallery-special:focus-visible{ outline:3px solid var(--navy); outline-offset:4px; }
+  #gallerySpecialDialog{ width:min(92vw,680px); max-height:90vh; padding:0; border:0; border-radius:12px; background:var(--cream); color:var(--navy); }
+  #gallerySpecialDialog::backdrop{ background:rgba(0,0,0,.78); }
+  #gallerySpecialDialog img{ display:block; width:100%; max-height:58vh; object-fit:contain; background:#151515; }
+  .gallery-special-copy{ padding:18px 22px; }
+  .gallery-special-copy p{ margin:8px 0 0; white-space:pre-line; }
+  #gallerySpecialDialog form{ position:sticky; top:0; display:flex; justify-content:flex-end; height:0; padding:8px 8px 0; z-index:1; }
+  #gallerySpecialDialog button{ height:42px; padding:0 15px; border:0; border-radius:20px; background:white; color:#17294a; font:inherit; cursor:pointer; }
   .gallery-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:16px; }
   .gallery-item{ aspect-ratio:1; overflow:hidden; border:1px solid rgba(23,41,74,0.12); }
   .gallery-item img{ width:100%; height:100%; object-fit:cover; transition:transform 0.3s ease; }
@@ -1029,7 +1042,21 @@ body#bob-home>header.top .brand-title>.brand-line{display:block!important;white-
     <span class="eyebrow">From the Oven</span>
     <h2>The Pizza Gallery</h2>
   </div>
-  <div class="gallery-grid wrap">
+  <div class="wrap">
+    <h3 class="gallery-heading">Specials</h3>
+    <div class="gallery-grid" id="gallerySpecials"></div>
+    <dialog id="gallerySpecialDialog" aria-labelledby="gallerySpecialTitle" aria-describedby="gallerySpecialDescription">
+      <form method="dialog"><button autofocus>Close</button></form>
+      <img alt="">
+      <div class="gallery-special-copy">
+        <h3 id="gallerySpecialTitle"></h3>
+        <p id="gallerySpecialDescription"></p>
+      </div>
+    </dialog>
+    <script src="/assets/gallery-specials.js" defer></script>
+    <h3 class="gallery-heading gallery-other">Other photos</h3>
+  </div>
+  <div class="gallery-grid wrap" id="galleryOtherPhotos">
     <div class="gallery-item"><img src="/assets/site-images/4720b0e517826b2481d5.jpg" alt="Chef stretching fresh pizza dough by the oven"></div>
     <div class="gallery-item"><img src="/assets/site-images/8f20e8ac6ac30e20b46a.jpg" alt="A pesto, mozzarella, olive and cherry tomato pizza with a balsamic drizzle"></div>
     <div class="gallery-item"><img src="/assets/site-images/379636418f005b3baa9b.jpg" alt="Le Bob Special pizza with goats cheese, sun-dried tomato and rocket"></div>
