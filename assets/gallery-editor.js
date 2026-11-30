@@ -34,10 +34,10 @@ const specialUpload=$('gallerySpecialUpload');
 const specialMessage=$('gallerySpecialUploadStatus');
 let specialsBaseline=structuredClone(gallerySpecials);
 
-function renderGallerySpecials(){
+function renderGallerySpecials(openItem){
  specialsPanel.replaceChildren(...gallerySpecials.map((item,index)=>{
-  const row=document.createElement('div');row.className='menu-editor';
-  const heading=document.createElement('h4');heading.textContent=item.name||'New special';
+  const row=document.createElement('details');row.className='menu-editor';row.open=item===openItem;
+  const heading=document.createElement('summary');heading.textContent=item.name||'New special';
   const img=document.createElement('img');img.src=item.photo;img.alt='';
   row.append(heading,img);
   for(const [field,labelText,tag,maxLength] of [
@@ -69,7 +69,6 @@ function renderGallerySpecials(){
 for(const event of ['galleryPhotosLoaded','galleryPhotosSaved']){
  window.addEventListener(event,()=>{specialsBaseline=structuredClone(gallerySpecials);renderGallerySpecials();});
 }
-$('galleryTab').addEventListener('click',renderGallerySpecials);
 specialUpload.onchange=async()=>{
  const file=specialUpload.files[0];
  specialUpload.value='';
@@ -79,8 +78,9 @@ specialUpload.onchange=async()=>{
  uploading++;specialUpload.disabled=true;specialMessage.textContent='Resizing photo…';
  try{
   const photo=await resizePhoto(file);
-  gallerySpecials.push({photo,name:'',description:''});
-  renderGallerySpecials();
+  const item={photo,name:'',description:''};
+  gallerySpecials.push(item);
+  renderGallerySpecials(item);
   specialMessage.textContent='Add the pizza name and description, then press Save to website.';
   $('gallery-special-name-'+(gallerySpecials.length-1)).focus();
  }catch(error){specialMessage.textContent=error.message;}
